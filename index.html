@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ระบบขายสินค้าสหกรณ์ - ครบทุกรายการ</title>
+    <style>
+        body { font-family: 'Prompt', sans-serif; background-color: #f4f7f6; padding: 20px; }
+        .main-container { display: flex; gap: 20px; max-width: 1200px; margin: auto; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .products { flex: 2; }
+        .cart-and-summary { flex: 1; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .btn-item { padding: 8px; background: white; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        .btn-item:hover { background: #e3f2fd; }
+        .btn-pay { width: 100%; padding: 10px; margin: 5px 0; border: none; border-radius: 5px; cursor: pointer; color: white; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="card products">
+        <h3>🛒 เลือกสินค้า</h3>
+        <div id="productGrid" class="grid"></div>
+    </div>
+
+    <div class="cart-and-summary">
+        <div class="card">
+            <h3>📋 บิลปัจจุบัน</h3>
+            <div id="cartList" style="max-height: 200px; overflow-y: auto;"></div>
+            <p>รวมยอดบิลนี้: <b id="billTotal" style="color:red;">0</b> บาท</p>
+            <button class="btn-pay" style="background:#28a745;" onclick="checkout('สด')">จ่ายเงินสด</button>
+            <button class="btn-pay" style="background:#007bff;" onclick="checkout('โอน')">จ่ายโอน</button>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <h3>📊 สรุปยอดขายรวมวันนี้</h3>
+            <p>เงินสด: <b id="totalCash">0</b> | โอน: <b id="totalTransfer">0</b></p>
+            <table>
+                <thead><tr><th>สินค้า</th><th>จำนวน</th></tr></thead>
+                <tbody id="dailySummaryBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const products = [
+        {n:"เสื้อนศ.ชายสั้น", p:190}, {n:"เสื้อนศ.หญิงสั้น ปวช.", p:170}, {n:"เสื้อนศ.หญิงสั้น ปวส.", p:180},
+        {n:"เสื้อนศ.ชายยาว", p:250}, {n:"เสื้อนศ.หญิงยาว", p:200}, {n:"เสื้อฝึกงาน ปวช.", p:350},
+        {n:"เสื้อฝึกงาน ปวส.", p:350}, {n:"เสื้อโปโลแดง", p:240}, {n:"กางเกงชาย(กรม/ดำ)", p:320},
+        {n:"กระโปรงเอทวิท(กรม/ดำ)", p:300}, {n:"กระโปรง 3 ทวิท", p:300}, {n:"รองเท้าผ้าใบ", p:350},
+        {n:"รองเท้าคัชชู ชาย", p:500}, {n:"รองเท้าคัชชู หญิง", p:360}, {n:"สายเข็มขัด", p:60},
+        {n:"หัวเข็มขัด", p:60}, {n:"เน็คไทค์ ชาย", p:120}, {n:"เน็คไทค์ หญิง ปวช.", p:120},
+        {n:"เน็คไทค์ หญิง ปวส.", p:120}, {n:"เข็มกลัดไทค์", p:80}, {n:"ตุ้งติ้ง", p:50},
+        {n:"กระดุม", p:50}, {n:"เข็มกลัดอก", p:50}, {n:"เสื้อกีฬา", p:240},
+        {n:"ถุงเท้า", p:15}, {n:"ไม้ที", p:110}, {n:"ตะไบ", p:170}, {n:"3เหลี่ยม", p:100}
+    ];
+
+    let cart = {}, dailySales = {}, cashTotal = 0, transferTotal = 0;
+
+    const grid = document.getElementById('productGrid');
+    products.forEach(item => {
+        let btn = document.createElement('button');
+        btn.className = 'btn-item';
+        btn.innerHTML = `${item.n}<br><b>${item.p}</b>`;
+        btn.onclick = () => { cart[item.n] = (cart[item.n] || 0) + 1; updateCart(); };
+        grid.appendChild(btn);
+    });
+
+    function updateCart() {
+        let list = document.getElementById('cartList'), total = 0;
+        list.innerHTML = "";
+        for (let name in cart) {
+            let p = products.find(i => i.n == name).p;
+            list.innerHTML += `<div>${name} x ${cart[name]} = ${p * cart[name]}</div>`;
+            total += (p * cart[name]);
+        }
+        document.getElementById('billTotal').innerText = total;
+    }
+
+    function checkout(type) {
+        let total = parseInt(document.getElementById('billTotal').innerText);
+        if(total === 0) return;
+        if(type === 'สด') cashTotal += total; else transferTotal += total;
+        document.getElementById('totalCash').innerText = cashTotal;
+        document.getElementById('totalTransfer').innerText = transferTotal;
+
+        for (let name in cart) { dailySales[name] = (dailySales[name] || 0) + cart[name]; }
+        let body = document.getElementById('dailySummaryBody');
+        body.innerHTML = "";
+        for (let name in dailySales) { body.innerHTML += `<tr><td>${name}</td><td>${dailySales[name]}</td></tr>`; }
+        cart = {}; updateCart();
+    }
+</script>
+</body>
+</html>
